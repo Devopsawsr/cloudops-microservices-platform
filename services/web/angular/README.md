@@ -1,0 +1,3 @@
+# Angular migration preview
+
+The existing frontend remains at `/`. Angular preview is at `/angular/`. Navigation links intentionally use the original pages to preserve functionality while migration is incomplete. This is not functional parity or a complete Angular rewrite. Build from repository root with `docker build -f services/web/Dockerfile -t cloudops-web:angular-preview .`. Run `docker run --rm -p 8080:80 cloudops-web:angular-preview` and open `http://localhost:8080/angular/`. For backend flows use Docker Compose gateway. Generate and review a package lock before production; the preview uses npm install. No EKS infrastructure changes.
