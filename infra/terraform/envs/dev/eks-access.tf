@@ -51,7 +51,23 @@ resource "aws_eks_access_policy_association" "lab_operator" {
   }
 }
 
-# Avoid hard-coding a second (possibly nonexistent) IAM user access entry.
-# To add more operators, create explicit, reviewed access entries for their
-# existing IAM roles. An absent user principal can cause Terraform Apply to
-# fail during every rebuild.
+# LAB ONLY: grant the existing eks-lab-user direct Kubernetes administrator
+# access so that it can use default AWS CLI credentials after a cluster rebuild.
+# IAM AdministratorAccess alone does not confer Kubernetes API authorization.
+# IMPORTANT: If the entry was created manually on an existing cluster, import
+# BOTH resources into Terraform state before applying, rather than recreating.
+resource "aws_eks_access_entry" "eks_lab_user" {
+  cluster_name  = aws_eks_cluster.lab.name
+  principal_arn = "arn:aws:iam::981625497990:user/eks-lab-user"
+  type          = "STANDARD"
+}
+
+resource "aws_eks_access_policy_association" "eks_lab_user" {
+  cluster_name  = aws_eks_cluster.lab.name
+  principal_arn = aws_eks_access_entry.eks_lab_user.principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+
+  access_scope {
+    type = "cluster"
+  }
+}
