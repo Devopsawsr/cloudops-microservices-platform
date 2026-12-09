@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: web-ecr-publish
+  group: angular-web-ecr-publish
   cancel-in-progress: false
 
 env:
@@ -20,7 +20,7 @@ env:
 jobs:
   validate:
     name: "01 | Validate source and Dockerfile"
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/feature/angular-frontend-migration' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,6 +52,7 @@ jobs:
             fi
             sleep 1
           done
+          curl --fail --silent --show-error http://127.0.0.1:18080/angular/ | grep -q 'cloudops-root'
           test -s /tmp/web-home.html
           grep -q 'Cloud and DevOps' /tmp/web-home.html
           curl --fail --silent --show-error --head http://127.0.0.1:18080/
@@ -129,7 +130,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$ECR_REGISTRY" = "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
-          IMAGE_TAG="web-${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          IMAGE_TAG="angular-${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
           docker tag "$LOCAL_IMAGE" "$IMAGE_URI"
           docker push "$IMAGE_URI"

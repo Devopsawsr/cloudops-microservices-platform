@@ -1,7 +1,8 @@
+name: cloudops-angular
 services:
   gateway:
     build: { context: ., dockerfile: services/gateway/Dockerfile }
-    ports: ["80:80"]
+    ports: ["8080:80"]
     depends_on: [web, auth, catalog, cart, orders, learning, labs, community, certificates, leaderboard]
   web:
     build: { context: ., dockerfile: services/web/Dockerfile }
