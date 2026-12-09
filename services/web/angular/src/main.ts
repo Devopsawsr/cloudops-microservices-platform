@@ -1,30 +1,34 @@
-import { Component } from '@angular/core';
-import { bootstrapApplication } from '@angular/platform-browser';
-@Component({
- selector: 'cloudops-root',
- standalone: true,
- template: `
- <header><a href="/angular/" class="brand"><img src="/logos/brand-logo.jpg" alt="">Cloud and DevOps</a><nav><a href="/login.html">Login</a><a href="/signup.html">Sign up</a><a href="/cart.html">Cart</a></nav></header>
- <main><section class="hero"><div><small>LEARN • BUILD • SHIP</small><h1>Build the skills to run real cloud systems.</h1><p>Practical eBooks, guided learning paths and hands-on DevOps challenges.</p><a class="button" href="/courses.html">Explore courses</a> <a href="/index.html">Original home page</a></div><img src="/covers/hero.jpg" alt="Cloud engineering learning"></section>
- <h2>Explore your learning platform</h2><section class="cards">@for (page of pages; track page.url) {<a class="card" [href]="page.url"><h3>{{page.title}}</h3><p>{{page.description}}</p></a>}</section><p class="note">Angular migration preview. Existing pages and API workflows remain available in the original frontend.</p></main>`
-})
-class App {
- readonly pages = [
- {title:'Books',url:'/books.html',description:'Explore technical eBooks'},
- {title:'Courses',url:'/courses.html',description:'Build practical skills'},
- {title:'Learning paths',url:'/paths.html',description:'Plan your learning journey'},
- {title:'Dashboard',url:'/dashboard.html',description:'View your progress'},
- {title:'My learning',url:'/learning.html',description:'Continue learning'},
- {title:'Labs',url:'/labs.html',description:'Practice hands-on'},
- {title:'Exams',url:'/exams.html',description:'Test your knowledge'},
- {title:'Certificates',url:'/certificates.html',description:'View achievements'},
- {title:'Community',url:'/community.html',description:'Connect with learners'},
- {title:'Leaderboard',url:'/leaderboard.html',description:'Explore rankings'},
- {title:'Blog',url:'/blog.html',description:'Read articles'},
- {title:'Pricing',url:'/pricing.html',description:'Explore plans'},
- {title:'Solutions',url:'/solutions.html',description:'Explore solutions'},
- {title:'Contact',url:'/contact.html',description:'Get in touch'},
- {title:'Admin',url:'/admin.html',description:'Open administration'}
- ];
+import {Component, Injectable, inject, signal} from '@angular/core';
+import {bootstrapApplication} from '@angular/platform-browser';
+import {provideRouter, Router, RouterLink, RouterOutlet, ActivatedRoute} from '@angular/router';
+import {provideHttpClient, HttpClient} from '@angular/common/http';
+import {FormsModule} from '@angular/forms';
+import {JsonPipe} from '@angular/common';
+import {firstValueFrom} from 'rxjs';
+import {BOOKS} from './books';
+const pages=['books','courses','paths','dashboard','learning','labs','exams','exam','results','certificates','community','leaderboard','blog','pricing','solutions','contact','admin'];
+@Injectable({providedIn:'root'})
+class Store {
+ http=inject(HttpClient);
+ user=signal<{name:string,email:string}|null>(JSON.parse(localStorage.getItem('coa_user')||'null'));
+ cart=signal<{id:string,qty:number}[]>(JSON.parse(localStorage.getItem('coa_cart')||'[]'));
+ session(u:{name:string,email:string}|null){this.user.set(u);if(u)localStorage.setItem('coa_user',JSON.stringify(u));else localStorage.removeItem('coa_user');}
+ save(items:{id:string,qty:number}[]){this.cart.set(items);localStorage.setItem('coa_cart',JSON.stringify(items));}
+ add(id:string){const items=this.cart();this.save(items.some(i=>i.id===id)?items.map(i=>i.id===id?{...i,qty:i.qty+1}:i):[...items,{id,qty:1}]);}
+ get(path:string){return firstValueFrom(this.http.get<any>('/api/'+path));}
+ post(path:string,body:unknown){return firstValueFrom(this.http.post<any>('/api/'+path,body));}
 }
-bootstrapApplication(App).catch(console.error);
+@Component({standalone:true,imports:[RouterLink,RouterOutlet],selector:'cloudops-root',template:`
+<header><a routerLink="/" class="brand"><img src="/logos/brand-logo.jpg" alt="">Cloud and DevOps</a><nav><a routerLink="/books">Books</a><a routerLink="/courses">Courses</a><a routerLink="/dashboard">Dashboard</a><a routerLink="/cart">Cart ({{count()}})</a>@if(store.user();as u){<span>{{u.name}}</span><button (click)="store.session(null)">Log out</button>}@else{<a routerLink="/login">Login</a><a routerLink="/signup">Sign up</a>}</nav></header><main><router-outlet/></main>`})
+class App {store=inject(Store);count(){return this.store.cart().reduce((n,i)=>n+i.qty,0);}}
+@Component({standalone:true,imports:[RouterLink],template:`<section class="hero"><div><small>LEARN • BUILD • SHIP</small><h1>Build the skills to run real cloud systems.</h1><p>Practical eBooks, guided learning paths and hands-on DevOps challenges.</p><a class="button" routerLink="/courses">Explore courses</a></div><img src="/covers/hero.jpg" alt="Learning"></section><h2>Explore your learning platform</h2><section class="cards">@for(p of pages;track p){<a class="card" [routerLink]="['/',p]"><h3>{{p}}</h3></a>}</section>`})
+class Home {pages=pages;}
+@Component({standalone:true,imports:[FormsModule,RouterLink],template:`<h1>{{signup?'Sign up':'Welcome back'}}</h1><form (ngSubmit)="submit()" class="card form">@if(signup){<label>Name<input name="name" [(ngModel)]="name" required></label>}<label>Email<input name="email" type="email" [(ngModel)]="email" required></label><label>Password<input name="password" type="password" minlength="6" [(ngModel)]="password" required></label><button type="submit">{{signup?'Sign up':'Login'}}</button><p role="status">{{note}}</p><a [routerLink]="signup?'/login':'/signup'">{{signup?'Login':'Create account'}}</a></form>`})
+class Auth {store=inject(Store);router=inject(Router);signup=inject(ActivatedRoute).snapshot.data['signup']===true;name='';email='';password='';note='';async submit(){try{const u=await this.store.post(this.signup?'signup':'login',{name:this.name,email:this.email,password:this.password});this.store.session(u);await this.router.navigateByUrl('/');}catch(e:any){this.note=e.error?.message||'Request failed';}}}
+@Component({standalone:true,imports:[RouterLink],template:`<h1>Books</h1><p role="status">{{note}}</p><section class="cards">@for(b of books;track b.id){<article class="card"><img width="48" [src]="'/'+b.logo" [alt]="b.name"><h3>{{b.name}}</h3><p>${{b.price}}</p><button (click)="add(b.id)">Add to cart</button> <button (click)="buy(b.id)">Buy now</button></article>}</section>`})
+class Books {books=BOOKS;store=inject(Store);router=inject(Router);note='';add(id:string){this.store.add(id);this.note='Added to cart';}buy(id:string){this.add(id);this.router.navigateByUrl('/cart');}}
+@Component({standalone:true,imports:[FormsModule,RouterLink],template:`<h1>Cart</h1>@for(i of store.cart();track i.id){<article class="card"><b>{{book(i.id)?.name}}</b> × {{i.qty}} — ${{(book(i.id)?.price||0)*i.qty}} <button (click)="remove(i.id)">Remove</button></article>}@empty{<p>Your cart is empty. <a routerLink="/books">Browse books</a></p>}<h2>Total: ${{total()}}</h2>@if(store.cart().length){<form class="card form" (ngSubmit)="buy()"><label>Name<input name="name" [(ngModel)]="name" required></label><label>Email<input name="email" type="email" [(ngModel)]="email" required></label><button>Checkout</button></form>}<p role="status">{{note}}</p>`})
+class Cart {store=inject(Store);router=inject(Router);name=this.store.user()?.name||'';email=this.store.user()?.email||'';note='';book(id:string){return BOOKS.find(b=>b.id===id);}total(){return this.store.cart().reduce((n,i)=>n+(this.book(i.id)?.price||0)*i.qty,0);}remove(id:string){this.store.save(this.store.cart().filter(i=>i.id!==id));}async buy(){try{await this.store.post('buy',{name:this.name,email:this.email,items:this.store.cart()});this.store.save([]);await this.router.navigateByUrl('/exam');}catch(e:any){this.note=e.error?.message||'Checkout failed';}}}
+@Component({standalone:true,imports:[RouterLink,FormsModule,JsonPipe],template:`<h1>{{page}}</h1>@if(page==='courses'){<section class="cards">@for(c of courses;track c.name){<article class="card"><h3>{{c.name}}</h3><p>{{c.price}}</p></article>}</section>}@else if(page==='dashboard'){<article class="card">Terraform in Practice — 72% read</article><a routerLink="/learning">My learning</a>}@else if(page==='exam'){<form class="card form" (ngSubmit)="exam()"><label>Email<input name="email" type="email" [(ngModel)]="email" required></label><label>Book<select name="book" [(ngModel)]="book">@for(b of books;track b.id){<option [value]="b.id">{{b.name}}</option>}</select></label><label>Score<input name="score" type="number" min="0" max="100" [(ngModel)]="score" required></label><button>Submit exam</button></form>}@else if(page==='community'){<form class="card form" (ngSubmit)="thread()"><label>Name<input name="name" [(ngModel)]="name" required></label><label>Title<input name="title" [(ngModel)]="title" required></label><label>Message<textarea name="body" [(ngModel)]="body" required></textarea></label><button>Post</button></form>}@if(note){<p role="status">{{note}}</p>}@if(rows.length){<section class="cards">@for(row of rows;track $index){<article class="card"><h3>{{row.title||row.name||row.book||row.email||row.id||'Record'}}</h3><pre>{{row|json}}</pre></article>}</section>}@else if(!['courses','dashboard','exam','community'].includes(page)){<p>No records loaded. This page is under migration.</p>}<p><a routerLink="/">Home</a></p>`})
+class Page {store=inject(Store);page=inject(ActivatedRoute).snapshot.data['page'] as string;rows:any[]=[];note='';books=BOOKS;email=this.store.user()?.email||'';name=this.store.user()?.name||'';book='aws';score=0;title='';body='';courses=[{name:'AWS Professional',price:'$149'},{name:'Kubernetes for SRE',price:'$179'},{name:'MLOps on AWS',price:'$199'}];constructor(){this.load();}async load(){const endpoint:Record<string,string>={labs:'labs',exams:'exams',results:'exams',certificates:'certificates',community:'community',leaderboard:'leaderboard',admin:'orders'};if(!endpoint[this.page])return;try{const data=await this.store.get(endpoint[this.page]);this.rows=Array.isArray(data)?data:[data];}catch{this.note='Unable to load records';}}async exam(){try{const result=await this.store.post('exam',{name:this.name,email:this.email,book_id:this.book,score:this.score});this.note=(result.passed?'PASS':'FAIL')+' '+result.score;this.rows=[result];}catch{this.note='Exam submission failed';}}async thread(){try{await this.store.post('community',{name:this.name,title:this.title,body:this.body});this.title='';this.body='';await this.load();}catch{this.note='Post failed';}}}
+bootstrapApplication(App,{providers:[provideHttpClient(),provideRouter([{path:'',component:Home},{path:'books',component:Books},{path:'cart',component:Cart},{path:'login',component:Auth},{path:'signup',component:Auth,data:{signup:true}},...pages.filter(p=>p!=='books').map(page=>({path:page,component:Page,data:{page}})),{path:'**',redirectTo:''}])]}).catch(console.error);
