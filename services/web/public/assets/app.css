@@ -50,8 +50,9 @@ h1,h2,h3 { font-family: var(--tight); letter-spacing: -.03em; }
 .nav-in { display: flex; align-items: center; gap: 28px; min-height: 72px; }
 .logo { display: flex; align-items: center; gap: 10px; font-weight: 400; font-size: 20px; white-space: nowrap; }
 .logo .brand {
-  width: 44px; height: 44px; border-radius: 12px; object-fit: cover;
-  box-shadow: 0 8px 18px rgba(37,99,235,.22);
+  width: 58px; height: 58px; border-radius: 8px; object-fit: contain;
+  background: #fffdf6;
+  box-shadow: none;
 }
 .wordmark {
   font-family: "Instrument Serif", Georgia, serif;
@@ -60,7 +61,7 @@ h1,h2,h3 { font-family: var(--tight); letter-spacing: -.03em; }
   letter-spacing: -.03em;
   line-height: 1;
 }
-.wordmark i { font-style: italic; color: #111; font-weight: 400; }
+.wordmark i { font-style: normal; color: #0b2333; font-weight: 700; }
 .wordmark b {
   font-style: italic; font-weight: 400; color: #9ca3af;
   font-size: .62em; margin: 0 3px;
@@ -68,7 +69,7 @@ h1,h2,h3 { font-family: var(--tight); letter-spacing: -.03em; }
 .wordmark em {
   font-style: italic;
   font-weight: 400;
-  background: linear-gradient(110deg, #166534 0%, #22c55e 46%, #86efac 100%);
+  background: linear-gradient(110deg, #a86a0a 0%, #cf982c 46%, #926117 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
